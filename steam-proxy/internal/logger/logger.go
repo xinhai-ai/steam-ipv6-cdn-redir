@@ -22,6 +22,7 @@ type LogEntry struct {
 	Timestamp time.Time `json:"timestamp"`
 	Level     string    `json:"level"`
 	Message   string    `json:"message"`
+	CDNDomain string    `json:"cdn_domain,omitempty"` // CDN域名（可选）
 }
 
 // Logger 日志记录器
@@ -47,6 +48,40 @@ func (l *Logger) Log(level LogLevel, message string) {
 		Timestamp: time.Now(),
 		Level:     string(level),
 		Message:   message,
+	}
+
+	l.mu.Lock()
+
+	// 添加到缓冲区
+	l.buffer.Value = entry
+	l.buffer = l.buffer.Next()
+
+	// 复制订阅者列表以避免死锁
+	subs := make([]chan LogEntry, 0, len(l.subscribers))
+	for ch := range l.subscribers {
+		subs = append(subs, ch)
+	}
+
+	l.mu.Unlock()
+
+	// 非阻塞发送到所有订阅者
+	for _, ch := range subs {
+		select {
+		case ch <- entry:
+			// 成功发送
+		default:
+			// channel 满了，跳过此订阅者
+		}
+	}
+}
+
+// LogWithCDN 记录日志（带CDN域名）
+func (l *Logger) LogWithCDN(level LogLevel, message string, cdnDomain string) {
+	entry := LogEntry{
+		Timestamp: time.Now(),
+		Level:     string(level),
+		Message:   message,
+		CDNDomain: cdnDomain,
 	}
 
 	l.mu.Lock()

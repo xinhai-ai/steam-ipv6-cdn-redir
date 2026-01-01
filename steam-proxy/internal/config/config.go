@@ -5,27 +5,31 @@ import (
 	"encoding/json"
 )
 
+// CDNConfig 单个CDN配置
+type CDNConfig struct {
+	Domain        string   `json:"domain"`
+	IPv6Addresses []string `json:"ipv6_addresses"`
+}
+
 // ProxyConfig 代理服务器配置
 type ProxyConfig struct {
-	CDNDomain          string   `json:"cdn_domain"`
-	IPv6Addresses      []string `json:"ipv6_addresses"`
-	HTTPPort           int      `json:"http_port"`
-	HTTPSPort          int      `json:"https_port"`
-	SSLCertData        string   `json:"ssl_cert_data"`        // Base64 encoded
-	SSLKeyData         string   `json:"ssl_key_data"`         // Base64 encoded
-	SSLPassword        string   `json:"ssl_password"`
-	MaxConnections     int      `json:"max_connections"`      // 1000
-	MaxHostConnections int      `json:"max_host_connections"` // 200
-	TotalTimeout       int      `json:"total_timeout"`        // 600s
-	ConnectTimeout     int      `json:"connect_timeout"`      // 10s
-	LogLevel           string   `json:"log_level"`
+	CDNs               []CDNConfig `json:"cdns"` // 多CDN列表
+	HTTPPort           int         `json:"http_port"`
+	HTTPSPort          int         `json:"https_port"`
+	SSLCertData        string      `json:"ssl_cert_data"`        // Base64 encoded
+	SSLKeyData         string      `json:"ssl_key_data"`         // Base64 encoded
+	SSLPassword        string      `json:"ssl_password"`
+	MaxConnections     int         `json:"max_connections"`      // 1000
+	MaxHostConnections int         `json:"max_host_connections"` // 200
+	TotalTimeout       int         `json:"total_timeout"`        // 600s
+	ConnectTimeout     int         `json:"connect_timeout"`      // 10s
+	LogLevel           string      `json:"log_level"`
 }
 
 // DefaultConfig 返回默认配置
 func DefaultConfig() *ProxyConfig {
 	return &ProxyConfig{
-		CDNDomain:          "",
-		IPv6Addresses:      []string{},
+		CDNs:               []CDNConfig{},
 		HTTPPort:           80,
 		HTTPSPort:          443,
 		SSLCertData:        "",
@@ -71,12 +75,19 @@ func (c *ProxyConfig) GetSSLKeyPEM() ([]byte, error) {
 
 // Validate 验证配置
 func (c *ProxyConfig) Validate() error {
-	if c.CDNDomain == "" {
-		return ErrInvalidCDNDomain
+	if len(c.CDNs) == 0 {
+		return ErrNoCDNsConfigured
 	}
-	if len(c.IPv6Addresses) == 0 {
-		return ErrNoIPv6Addresses
+
+	for _, cdn := range c.CDNs {
+		if cdn.Domain == "" {
+			return ErrInvalidCDNDomain
+		}
+		if len(cdn.IPv6Addresses) == 0 {
+			return ErrNoIPv6Addresses
+		}
 	}
+
 	if c.HTTPPort <= 0 || c.HTTPPort > 65535 {
 		return ErrInvalidPort
 	}

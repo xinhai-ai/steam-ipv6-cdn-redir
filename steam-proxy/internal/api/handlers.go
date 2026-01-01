@@ -12,11 +12,22 @@ import (
 
 // StatusResponse 状态响应
 type StatusResponse struct {
-	IsRunning       bool    `json:"is_running"`
-	DownloadSpeed   float64 `json:"download_speed"`   // KB/s
-	UploadSpeed     float64 `json:"upload_speed"`     // KB/s
-	TotalDownloaded int64   `json:"total_downloaded"` // bytes
-	TotalUploaded   int64   `json:"total_uploaded"`   // bytes
+	IsRunning       bool               `json:"is_running"`
+	DownloadSpeed   float64            `json:"download_speed"`   // KB/s
+	UploadSpeed     float64            `json:"upload_speed"`     // KB/s
+	TotalDownloaded int64              `json:"total_downloaded"` // bytes
+	TotalUploaded   int64              `json:"total_uploaded"`   // bytes
+	CDNStats        map[string]CDNStat `json:"cdn_stats"`        // 分CDN统计
+}
+
+// CDNStat 单个CDN统计
+type CDNStat struct {
+	Domain          string  `json:"domain"`
+	DownloadSpeed   float64 `json:"download_speed"`
+	UploadSpeed     float64 `json:"upload_speed"`
+	TotalDownloaded int64   `json:"total_downloaded"`
+	TotalUploaded   int64   `json:"total_uploaded"`
+	RequestCount    int64   `json:"request_count"`
 }
 
 // handleConfig 处理配置更新
@@ -80,6 +91,20 @@ func (s *APIServer) handleStatus(w http.ResponseWriter, r *http.Request) {
 
 	// 获取统计数据
 	downloadSpeed, uploadSpeed, totalDownloaded, totalUploaded := s.monitor.GetStats()
+	cdnStats := s.monitor.GetCDNStats()
+
+	// 转换为响应格式
+	cdnStatsMap := make(map[string]CDNStat)
+	for domain, stats := range cdnStats {
+		cdnStatsMap[domain] = CDNStat{
+			Domain:          stats.Domain,
+			DownloadSpeed:   stats.DownloadSpeed,
+			UploadSpeed:     stats.UploadSpeed,
+			TotalDownloaded: stats.TotalDownloaded,
+			TotalUploaded:   stats.TotalUploaded,
+			RequestCount:    stats.RequestCount,
+		}
+	}
 
 	response := StatusResponse{
 		IsRunning:       s.proxyServer.IsRunning(),
@@ -87,6 +112,7 @@ func (s *APIServer) handleStatus(w http.ResponseWriter, r *http.Request) {
 		UploadSpeed:     uploadSpeed,
 		TotalDownloaded: totalDownloaded,
 		TotalUploaded:   totalUploaded,
+		CDNStats:        cdnStatsMap,
 	}
 
 	w.Header().Set("Content-Type", "application/json")

@@ -88,7 +88,7 @@ class ConfigManager:
     """配置管理器"""
 
     DEFAULT_CONFIG_FILE = "cdn_config.json"
-    CONFIG_VERSION = "1.0"
+    CONFIG_VERSION = "1.1"
 
     def __init__(self, config_file: Optional[str] = None):
         """
@@ -104,7 +104,7 @@ class ConfigManager:
             self.config_file = get_config_path(self.DEFAULT_CONFIG_FILE)
 
         self.cdns: Dict[str, CDNInfo] = {}
-        self.selected_cdn: Optional[str] = None
+        self.selected_cdns: List[str] = []  # 多选CDN列表
         self.settings = AppSettings()
 
         # 如果配置文件存在则加载，否则创建默认配置
@@ -292,8 +292,8 @@ class ConfigManager:
                 cdn = CDNInfo.from_dict(cdn_data)
                 self.cdns[cdn.domain] = cdn
 
-            # 加载选择的 CDN
-            self.selected_cdn = data.get('selected_cdn')
+            # 加载选中的CDN列表
+            self.selected_cdns = data.get('selected_cdns', [])
 
             # 加载设置
             if 'settings' in data:
@@ -313,7 +313,7 @@ class ConfigManager:
                 "version": self.CONFIG_VERSION,
                 "last_updated": datetime.now().isoformat(),
                 "cdns": [cdn.to_dict() for cdn in self.cdns.values()],
-                "selected_cdn": self.selected_cdn,
+                "selected_cdns": self.selected_cdns,  # 多选CDN列表
                 "settings": self.settings.to_dict()
             }
 
@@ -338,14 +338,23 @@ class ConfigManager:
                 if cdn.ipv6_supported}
 
     def get_selected_cdn(self) -> Optional[CDNInfo]:
-        """获取当前选择的 CDN"""
-        if self.selected_cdn:
-            return self.get_cdn(self.selected_cdn)
+        """获取当前选择的 CDN（兼容旧代码，返回第一个）"""
+        if self.selected_cdns:
+            return self.get_cdn(self.selected_cdns[0])
         return None
+
+    def get_selected_cdns(self) -> List[CDNInfo]:
+        """获取所有选中的 CDN"""
+        result = []
+        for domain in self.selected_cdns:
+            cdn = self.get_cdn(domain)
+            if cdn:
+                result.append(cdn)
+        return result
 
     def select_cdn(self, domain: str) -> bool:
         """
-        选择一个 CDN
+        选择一个 CDN（兼容旧代码，清空其他选择）
 
         Args:
             domain: CDN 域名
@@ -354,7 +363,33 @@ class ConfigManager:
             是否成功选择
         """
         if domain in self.cdns:
-            self.selected_cdn = domain
+            self.selected_cdns = [domain]
+            self.save()
+            return True
+        return False
+
+    def select_cdns(self, domains: List[str]) -> bool:
+        """选择多个 CDN"""
+        valid_domains = [d for d in domains if d in self.cdns]
+        if not valid_domains:
+            return False
+
+        self.selected_cdns = valid_domains
+        self.save()
+        return True
+
+    def add_selected_cdn(self, domain: str) -> bool:
+        """添加一个选中的 CDN"""
+        if domain in self.cdns and domain not in self.selected_cdns:
+            self.selected_cdns.append(domain)
+            self.save()
+            return True
+        return False
+
+    def remove_selected_cdn(self, domain: str) -> bool:
+        """移除一个选中的 CDN"""
+        if domain in self.selected_cdns:
+            self.selected_cdns.remove(domain)
             self.save()
             return True
         return False
@@ -407,8 +442,8 @@ class ConfigManager:
         """
         if domain in self.cdns:
             del self.cdns[domain]
-            if self.selected_cdn == domain:
-                self.selected_cdn = None
+            if domain in self.selected_cdns:
+                self.selected_cdns.remove(domain)
             self.save()
             return True
         return False

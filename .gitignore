@@ -37,3 +37,4 @@ steam-proxy/.gocache/*
 *.bak
 *.json
 /dist/
+cdn_config.json

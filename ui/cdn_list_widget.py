@@ -5,7 +5,7 @@ CDN 列表组件
 
 from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QTableWidget, QTableWidgetItem,
-    QPushButton, QHeaderView, QFileDialog, QMessageBox, QProgressDialog
+    QPushButton, QHeaderView, QFileDialog, QMessageBox, QProgressDialog, QCheckBox
 )
 from PySide6.QtCore import Qt, QThread, Signal
 from PySide6.QtGui import QColor
@@ -59,6 +59,7 @@ class CDNListWidget(QWidget):
         self.parent_window = parent_window
         self.toast_manager = None  # 延迟设置
         self.selected_cdn_domain = None
+        self._is_loading = False  # 防止递归加载标志
         self.init_ui()
         self.load_cdn_list()
 
@@ -89,11 +90,11 @@ class CDNListWidget(QWidget):
 
         layout.addLayout(button_layout)
 
-        # CDN 表格
+        # CDN 表格（7列）
         self.table = QTableWidget()
-        self.table.setColumnCount(5)
+        self.table.setColumnCount(7)
         self.table.setHorizontalHeaderLabels([
-            "选择", "域名", "名称", "IPv6", "延迟(ms)"
+            "选择", "域名", "名称", "IPv6", "延迟(ms)", "速度", "流量"
         ])
 
         header = self.table.horizontalHeader()
@@ -102,49 +103,48 @@ class CDNListWidget(QWidget):
         header.setSectionResizeMode(2, QHeaderView.Stretch)
         header.setSectionResizeMode(3, QHeaderView.ResizeToContents)
         header.setSectionResizeMode(4, QHeaderView.ResizeToContents)
+        header.setSectionResizeMode(5, QHeaderView.ResizeToContents)  # 速度
+        header.setSectionResizeMode(6, QHeaderView.ResizeToContents)  # 流量
 
         layout.addWidget(self.table)
 
     def load_cdn_list(self):
-        """加载 CDN 列表"""
+        """加载 CDN 列表（多选模式）"""
+        # 标记正在加载，避免触发信号
+        self._is_loading = True
+
         cdns = self.cdn_manager.get_all_cdns()
-        selected_cdn = self.cdn_manager.get_selected_cdn()
+        selected_cdns = self.cdn_manager.config_manager.get_selected_cdns()
+        selected_domains = {cdn.domain for cdn in selected_cdns}
+
         self.table.setRowCount(len(cdns))
 
         for row, (domain, cdn_info) in enumerate(cdns.items()):
-            is_selected = selected_cdn and selected_cdn.domain == domain
+            is_selected = domain in selected_domains
 
-            # 选择按钮
-            select_btn = QPushButton("✓ 已选择" if is_selected else "选择")
-            if is_selected:
-                select_btn.setEnabled(False)
-                select_btn.setStyleSheet("""
-                    QPushButton {
-                        background-color: #4CAF50;
-                        color: white;
-                        font-weight: bold;
-                        border: none;
-                        padding: 5px 10px;
-                        border-radius: 3px;
-                    }
-                """)
-            else:
-                select_btn.setStyleSheet("""
-                    QPushButton {
-                        background-color: #2196F3;
-                        color: white;
-                        border: none;
-                        padding: 5px 10px;
-                        border-radius: 3px;
-                    }
-                    QPushButton:hover {
-                        background-color: #1976D2;
-                    }
-                """)
-            select_btn.clicked.connect(
-                lambda checked, d=domain: self.select_cdn(d)
+            # 复选框（替代按钮）
+            checkbox = QCheckBox()
+            checkbox.setStyleSheet("QCheckBox { margin-left: 10px; }")
+
+            # 阻塞信号，设置初始状态
+            checkbox.blockSignals(True)
+            checkbox.setChecked(is_selected)
+            checkbox.blockSignals(False)
+
+            # 使用 toggled 信号代替 stateChanged，更加清晰可靠
+            # toggled(bool checked) - checked=True 表示选中，False 表示未选中
+            checkbox.toggled.connect(
+                lambda checked, d=domain: self.toggle_cdn_selection(d, checked)
             )
-            self.table.setCellWidget(row, 0, select_btn)
+
+            # 创建一个容器widget来居中复选框
+            checkbox_widget = QWidget()
+            checkbox_layout = QHBoxLayout(checkbox_widget)
+            checkbox_layout.addWidget(checkbox)
+            checkbox_layout.setAlignment(Qt.AlignCenter)
+            checkbox_layout.setContentsMargins(0, 0, 0, 0)
+
+            self.table.setCellWidget(row, 0, checkbox_widget)
 
             # 域名
             domain_item = QTableWidgetItem(cdn_info.domain)
@@ -168,8 +168,7 @@ class CDNListWidget(QWidget):
                 status_text = "？ 未测试"
             else:
                 status_text = "✗ 不支持"
-            ipv6_text = status_text
-            ipv6_item = QTableWidgetItem(ipv6_text)
+            ipv6_item = QTableWidgetItem(status_text)
             ipv6_item.setFlags(ipv6_item.flags() & ~Qt.ItemIsEditable)
             if is_selected:
                 ipv6_item.setBackground(QColor(230, 255, 230))
@@ -183,7 +182,6 @@ class CDNListWidget(QWidget):
             if cdn_info.latency_ms is not None:
                 latency_text = f"{cdn_info.latency_ms:.1f}"
                 latency_item = QTableWidgetItem(latency_text)
-                # 根据延迟设置颜色
                 if is_selected:
                     latency_item.setBackground(QColor(230, 255, 230))
                 elif cdn_info.latency_ms < 100:
@@ -199,60 +197,60 @@ class CDNListWidget(QWidget):
             latency_item.setFlags(latency_item.flags() & ~Qt.ItemIsEditable)
             self.table.setItem(row, 4, latency_item)
 
-    def select_cdn(self, domain: str):
-        """选择 CDN"""
-        cdn = self.cdn_manager.config_manager.get_cdn(domain)
-        if not cdn:
-            if self.toast_manager:
-                self.toast_manager.show_error("CDN 不存在")
+            # 实时速度（初始为0）
+            speed_item = QTableWidgetItem("0 KB/s")
+            speed_item.setFlags(speed_item.flags() & ~Qt.ItemIsEditable)
+            if is_selected:
+                speed_item.setBackground(QColor(230, 255, 230))
+            self.table.setItem(row, 5, speed_item)
+
+            # 累计流量（初始为0）
+            traffic_item = QTableWidgetItem("0 B")
+            traffic_item.setFlags(traffic_item.flags() & ~Qt.ItemIsEditable)
+            if is_selected:
+                traffic_item.setBackground(QColor(230, 255, 230))
+            self.table.setItem(row, 6, traffic_item)
+
+        # 加载完成，清除标志
+        self._is_loading = False
+
+    def toggle_cdn_selection(self, domain: str, checked: bool):
+        """切换CDN选择（复选框）
+
+        Args:
+            domain: CDN域名
+            checked: True=选中，False=未选中
+        """
+        # 阻止重新加载期间的递归调用
+        if hasattr(self, '_is_loading') and self._is_loading:
             return
 
-        if not cdn.ipv6_supported:
-            reply = QMessageBox.question(
-                self, "警告",
-                f"CDN {domain} 不支持 IPv6，是否仍要选择？",
-                QMessageBox.Yes | QMessageBox.No
-            )
-            if reply == QMessageBox.No:
-                return
-
-        # 检查服务是否正在运行
-        is_service_running = False
-        if self.parent_window and hasattr(self.parent_window, 'service_controller'):
-            is_service_running = self.parent_window.service_controller.is_running
-
-        if self.cdn_manager.select_cdn(domain):
-            self.selected_cdn_domain = domain
-
-            # 如果服务正在运行，使用热重载切换 CDN
-            if is_service_running:
-                reply = QMessageBox.question(
-                    self,
-                    "热重载 CDN",
-                    f"已选择 CDN: {cdn.name}\n\n是否立即切换（无需重启服务）？",
-                    QMessageBox.Yes | QMessageBox.No
-                )
-
-                if reply == QMessageBox.Yes:
-                    # 使用热重载切换 CDN
-                    if self.parent_window and hasattr(self.parent_window, 'service_controller'):
-                        if self.parent_window.service_controller.switch_cdn(domain):
-                            if self.toast_manager:
-                                self.toast_manager.show_success(f"已切换到 CDN: {cdn.name}")
-                        else:
-                            if self.toast_manager:
-                                self.toast_manager.show_error("切换 CDN 失败，请查看日志")
-                else:
-                    if self.toast_manager:
-                        self.toast_manager.show_warning("已选择 CDN，请手动重启服务以生效")
+        if checked:
+            # 用户勾选了复选框，添加到选中列表
+            if self.cdn_manager.config_manager.add_selected_cdn(domain):
+                if self.toast_manager:
+                    cdn = self.cdn_manager.config_manager.get_cdn(domain)
+                    self.toast_manager.show_success(f"已添加 CDN: {cdn.name}")
             else:
                 if self.toast_manager:
-                    self.toast_manager.show_success(f"已选择 CDN: {cdn.name}")
-
-            self.load_cdn_list()
+                    self.toast_manager.show_error("添加 CDN 失败")
         else:
-            if self.toast_manager:
-                self.toast_manager.show_error("选择 CDN 失败")
+            # 用户取消勾选了复选框，从选中列表移除
+            if self.cdn_manager.config_manager.remove_selected_cdn(domain):
+                if self.toast_manager:
+                    cdn = self.cdn_manager.config_manager.get_cdn(domain)
+                    self.toast_manager.show_success(f"已移除 CDN: {cdn.name}")
+            else:
+                if self.toast_manager:
+                    self.toast_manager.show_error("移除 CDN 失败")
+
+        # 如果服务运行中，热重载
+        if self.parent_window and hasattr(self.parent_window, 'service_controller'):
+            if self.parent_window.service_controller.is_running:
+                self.parent_window.service_controller.reload_cdns()
+
+        # 重新加载列表以更新 UI
+        self.load_cdn_list()
 
     def refresh_ipv6(self):
         """刷新 IPv6 状态"""
@@ -321,6 +319,45 @@ class CDNListWidget(QWidget):
             else:
                 if self.toast_manager:
                     self.toast_manager.show_warning("未导入任何 CDN")
+
+    def update_cdn_speeds(self, cdn_stats: dict):
+        """更新CDN速度显示（从Go后端获取）"""
+        for row in range(self.table.rowCount()):
+            domain_item = self.table.item(row, 1)
+            if not domain_item:
+                continue
+
+            domain = domain_item.text()
+
+            if domain in cdn_stats:
+                stats = cdn_stats[domain]
+
+                # 更新速度列
+                speed_item = self.table.item(row, 5)
+                if speed_item:
+                    speed_kbps = stats.get('download_speed', 0)
+                    if speed_kbps < 1024:
+                        speed_text = f"{speed_kbps:.2f} KB/s"
+                    else:
+                        speed_text = f"{speed_kbps/1024:.2f} MB/s"
+                    speed_item.setText(speed_text)
+
+                # 更新流量列
+                traffic_item = self.table.item(row, 6)
+                if traffic_item:
+                    total_bytes = stats.get('total_downloaded', 0)
+                    traffic_item.setText(self._format_bytes(total_bytes))
+
+    def _format_bytes(self, bytes_val: int) -> str:
+        """格式化字节数"""
+        if bytes_val < 1024:
+            return f"{bytes_val} B"
+        elif bytes_val < 1024 * 1024:
+            return f"{bytes_val / 1024:.2f} KB"
+        elif bytes_val < 1024 * 1024 * 1024:
+            return f"{bytes_val / (1024 * 1024):.2f} MB"
+        else:
+            return f"{bytes_val / (1024 * 1024 * 1024):.2f} GB"
 
     def get_selected_cdn_domain(self) -> str:
         """获取选择的 CDN 域名"""

@@ -31,6 +31,7 @@ type ProxyServer struct {
 	shutdownChan chan struct{}
 	semaphore    chan struct{} // 并发限制信号量
 	ipv6RR       uint32        // IPv6 轮询计数器（用于多 IPv6 地址分流）
+	cdnBalancer  *CDNLoadBalancer // CDN负载均衡器
 }
 
 // NewProxyServer 创建新的代理服务器
@@ -245,8 +246,24 @@ func (p *ProxyServer) UpdateConfig(cfg *config.ProxyConfig) error {
 		}
 	}
 
+	// 初始化CDN统计
+	cdnDomains := make([]string, len(cfg.CDNs))
+	for i, cdn := range cfg.CDNs {
+		cdnDomains[i] = cdn.Domain
+	}
+	p.monitor.InitializeCDNs(cdnDomains)
+
+	// 更新负载均衡器
+	if p.cdnBalancer == nil {
+		p.cdnBalancer = NewCDNLoadBalancer(cfg.CDNs)
+	} else {
+		p.cdnBalancer.UpdateCDNs(cfg.CDNs)
+	}
+
 	// 原子更新配置（无锁）
 	p.configAtomic.Store(cfg)
+
+	p.logger.Info(fmt.Sprintf("配置已更新，共 %d 个CDN", len(cfg.CDNs)))
 
 	// 总是启动代理服务器（无论之前是否在运行）
 	if err := p.Start(); err != nil {

@@ -62,23 +62,31 @@ class ServiceController:
             return False
 
         try:
-            # 1. 确定要使用的 CDN
+            # 1. 确定要使用的 CDN列表
             if cdn_domain:
                 target_cdn = self.cdn_manager.config_manager.get_cdn(cdn_domain)
+                if target_cdn:
+                    selected_cdns = [target_cdn]
+                else:
+                    selected_cdns = []
             else:
-                target_cdn = self.cdn_manager.get_selected_cdn()
+                selected_cdns = self.cdn_manager.config_manager.get_selected_cdns()
 
-            if not target_cdn:
-                log_to_ui("未选择 CDN", 'ERROR')
+            if not selected_cdns:
+                log_to_ui("未选择任何 CDN", 'ERROR')
                 return False
 
-            if not target_cdn.is_available():
-                log_to_ui(f"CDN {target_cdn.domain} 不支持 IPv6 或未启用", 'ERROR')
-                return False
+            # 检查所有CDN是否可用
+            unavailable = [cdn for cdn in selected_cdns if not cdn.is_available()]
+            if unavailable:
+                log_to_ui(f"警告: 以下 CDN 不支持 IPv6 或未启用: {', '.join([c.domain for c in unavailable])}", 'WARNING')
 
-            self.current_cdn_domain = target_cdn.domain
-            log_to_ui(f"准备启动服务，使用 CDN: {self.current_cdn_domain}", 'INFO')
-            log_to_ui(f"IPv6 地址: {', '.join(target_cdn.ipv6_addresses[:3])}", 'INFO')
+            self.current_cdn_domains = [cdn.domain for cdn in selected_cdns]
+            log_to_ui(f"准备启动服务，使用 {len(selected_cdns)} 个 CDN", 'INFO')
+            for cdn in selected_cdns[:3]:  # 最多显示3个
+                log_to_ui(f"  - {cdn.name} ({cdn.domain})", 'INFO')
+            if len(selected_cdns) > 3:
+                log_to_ui(f"  ...等{len(selected_cdns)}个CDN", 'INFO')
 
             # 2. 修改 hosts 文件（所有 CDN 都添加到 hosts）
             log_to_ui("正在修改 hosts 文件...", 'INFO')
@@ -135,10 +143,16 @@ class ServiceController:
             ssl_cert_path = get_resource_path(settings.ssl_cert_path)
             ssl_key_path = get_resource_path(settings.ssl_key_path)
 
-            # 构建 Go 配置
+            # 构建 Go 配置（多CDN）
+            cdns_config = []
+            for cdn in selected_cdns:
+                cdns_config.append({
+                    'domain': cdn.domain,
+                    'ipv6_addresses': cdn.ipv6_addresses
+                })
+
             go_config = {
-                'cdn_domain': self.current_cdn_domain,
-                'ipv6_addresses': target_cdn.ipv6_addresses,
+                'cdns': cdns_config,  # 多CDN配置
                 'http_port': 80,
                 'https_port': settings.https_port,
                 'ssl_cert_path': ssl_cert_path if os.path.exists(ssl_cert_path) else "",
@@ -244,7 +258,7 @@ class ServiceController:
 
     def switch_cdn(self, cdn_domain: str) -> bool:
         """
-        切换 CDN（热重载，不停止服务）
+        切换 CDN（热重载，不停止服务）- 兼容旧代码
 
         Args:
             cdn_domain: 新的 CDN 域名
@@ -256,28 +270,48 @@ class ServiceController:
             log_to_ui("服务未运行，无法切换 CDN", 'WARNING')
             return False
 
+        # 选择单个CDN并热重载
+        self.cdn_manager.config_manager.select_cdn(cdn_domain)
+        return self.reload_cdns()
+
+    def reload_cdns(self) -> bool:
+        """
+        热重载CDN列表（不停止服务）
+
+        Returns:
+            是否成功重载
+        """
+        if not self.is_running:
+            log_to_ui("服务未运行，无法重载 CDN", 'WARNING')
+            return False
+
         try:
-            # 1. 获取新的 CDN 信息
-            target_cdn = self.cdn_manager.config_manager.get_cdn(cdn_domain)
-            if not target_cdn:
-                log_to_ui(f"CDN {cdn_domain} 不存在", 'ERROR')
+            # 1. 获取当前选中的所有CDN
+            selected_cdns = self.cdn_manager.config_manager.get_selected_cdns()
+            if not selected_cdns:
+                log_to_ui("未选择任何 CDN", 'ERROR')
                 return False
 
-            if not target_cdn.is_available():
-                log_to_ui(f"CDN {target_cdn.domain} 不支持 IPv6 或未启用", 'ERROR')
-                return False
+            log_to_ui(f"正在热重载 {len(selected_cdns)} 个 CDN...", 'INFO')
+            for cdn in selected_cdns[:3]:
+                log_to_ui(f"  - {cdn.name} ({cdn.domain})", 'INFO')
+            if len(selected_cdns) > 3:
+                log_to_ui(f"  ...等{len(selected_cdns)}个CDN", 'INFO')
 
-            log_to_ui(f"正在热重载切换到 CDN: {target_cdn.name}", 'INFO')
-            log_to_ui(f"新的 IPv6 地址: {', '.join(target_cdn.ipv6_addresses[:3])}", 'INFO')
-
-            # 2. 构建新配置（与启动时相同）
+            # 2. 构建新配置（多CDN）
             settings = self.cdn_manager.get_settings()
             ssl_cert_path = get_resource_path(settings.ssl_cert_path)
             ssl_key_path = get_resource_path(settings.ssl_key_path)
 
+            cdns_config = []
+            for cdn in selected_cdns:
+                cdns_config.append({
+                    'domain': cdn.domain,
+                    'ipv6_addresses': cdn.ipv6_addresses
+                })
+
             go_config = {
-                'cdn_domain': cdn_domain,
-                'ipv6_addresses': target_cdn.ipv6_addresses,
+                'cdns': cdns_config,  # 多CDN配置
                 'http_port': 80,
                 'https_port': settings.https_port,
                 'ssl_cert_path': ssl_cert_path if os.path.exists(ssl_cert_path) else "",
@@ -297,14 +331,14 @@ class ServiceController:
                 return False
 
             # 4. 更新当前 CDN
-            self.current_cdn_domain = cdn_domain
+            self.current_cdn_domains = [cdn.domain for cdn in selected_cdns]
 
-            log_to_ui(f"CDN 切换成功：{target_cdn.name}", 'SUCCESS')
+            log_to_ui(f"CDN 重载成功", 'SUCCESS')
             log_to_ui("代理服务器已热重载，无需重启", 'INFO')
             return True
 
         except Exception as e:
-            log_to_ui(f"切换 CDN 失败: {e}", 'ERROR')
+            log_to_ui(f"重载 CDN 失败: {e}", 'ERROR')
             return False
 
     def get_status(self) -> dict:
@@ -317,13 +351,14 @@ class ServiceController:
         if not self.is_running:
             return {
                 'is_running': False,
-                'current_cdn': None,
+                'current_cdns': [],
                 'proxy_running': False,
                 'download_speed': '0.00 KB/s',
                 'upload_speed': '0.00 KB/s',
                 'combined_speed': '↓ 0.00 KB/s ↑ 0.00 KB/s',
                 'total_downloaded': '0 B',
-                'total_uploaded': '0 B'
+                'total_uploaded': '0 B',
+                'cdn_stats': {}
             }
 
         # 从 Go API 获取状态
@@ -336,27 +371,40 @@ class ServiceController:
             total_downloaded = self._format_bytes(go_status.get('total_downloaded', 0))
             total_uploaded = self._format_bytes(go_status.get('total_uploaded', 0))
 
+            # 处理分CDN统计
+            cdn_stats = {}
+            for domain, stats in go_status.get('cdn_stats', {}).items():
+                cdn_stats[domain] = {
+                    'download_speed': stats['download_speed'],
+                    'upload_speed': stats['upload_speed'],
+                    'total_downloaded': stats['total_downloaded'],
+                    'total_uploaded': stats['total_uploaded'],
+                    'request_count': stats['request_count']
+                }
+
             return {
                 'is_running': True,
-                'current_cdn': self.current_cdn_domain,
+                'current_cdns': self.current_cdn_domains,
                 'proxy_running': go_status.get('is_running', False),
                 'download_speed': download_speed,
                 'upload_speed': upload_speed,
                 'combined_speed': f"↓ {download_speed} ↑ {upload_speed}",
                 'total_downloaded': total_downloaded,
-                'total_uploaded': total_uploaded
+                'total_uploaded': total_uploaded,
+                'cdn_stats': cdn_stats
             }
         else:
             # API 不可用，返回默认值
             return {
                 'is_running': True,
-                'current_cdn': self.current_cdn_domain,
+                'current_cdns': self.current_cdn_domains,
                 'proxy_running': False,
                 'download_speed': '0.00 KB/s',
                 'upload_speed': '0.00 KB/s',
                 'combined_speed': '↓ 0.00 KB/s ↑ 0.00 KB/s',
                 'total_downloaded': '0 B',
-                'total_uploaded': '0 B'
+                'total_uploaded': '0 B',
+                'cdn_stats': {}
             }
 
     def _on_log_received(self, log_entry: dict):

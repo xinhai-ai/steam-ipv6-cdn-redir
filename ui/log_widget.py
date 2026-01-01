@@ -63,14 +63,15 @@ class LogWidget(QWidget):
 
     def append_log(self, log_entry: dict):
         """
-        添加日志
+        添加日志（显示CDN域名）
 
         Args:
-            log_entry: 日志条目 {'timestamp': datetime, 'level': str, 'message': str}
+            log_entry: 日志条目 {'timestamp': datetime, 'level': str, 'message': str, 'cdn_domain': str (optional)}
         """
         timestamp = log_entry.get('timestamp')
         level = log_entry.get('level', 'INFO')
         message = log_entry.get('message', '')
+        cdn_domain = log_entry.get('cdn_domain', '')
 
         # 格式化时间
         if timestamp:
@@ -78,8 +79,11 @@ class LogWidget(QWidget):
         else:
             time_str = '??:??:??'
 
-        # 构造日志文本
-        log_text = f"[{time_str}] [{level}] {message}"
+        # 构造日志文本：[时间] [CDN] [级别] 消息 或 [时间] [级别] 消息
+        if cdn_domain:
+            log_text = f"[{time_str}] [{cdn_domain}] [{level}] {message}"
+        else:
+            log_text = f"[{time_str}] [{level}] {message}"
 
         # 设置颜色
         cursor = self.text_edit.textCursor()

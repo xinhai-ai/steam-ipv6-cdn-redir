@@ -8,7 +8,6 @@ import (
 	"sync"
 	"sync/atomic"
 
-	"github.com/steam-cdn-redir/steam-proxy/internal/config"
 	"github.com/steam-cdn-redir/steam-proxy/internal/logger"
 )
 
@@ -60,17 +59,17 @@ func (cw countingWriter) Write(p []byte) (int, error) {
 
 // handleProxyRequest 处理代理请求
 func (p *ProxyServer) handleProxyRequest(w http.ResponseWriter, r *http.Request) {
-	// 无锁读取配置（atomic.Value）
-	cfg := p.configAtomic.Load().(*config.ProxyConfig)
+	// 1. 选择CDN（负载均衡）
+	selectedCDN := p.cdnBalancer.SelectCDN()
+	cdnDomain := selectedCDN.Domain
+	ipv6Addrs := selectedCDN.IPv6Addresses
 
 	// 检查 IPv6 地址
-	if len(cfg.IPv6Addresses) == 0 {
-		p.logger.Error("没有可用的 IPv6 地址")
+	if len(ipv6Addrs) == 0 {
+		p.logger.Error(fmt.Sprintf("CDN %s 没有可用的 IPv6 地址", cdnDomain))
 		http.Error(w, "No IPv6 address available", http.StatusInternalServerError)
 		return
 	}
-
-	ipv6Addrs := cfg.IPv6Addresses
 
 	// 对多 IPv6 地址做轮询分流（Steam 多线程分片下载通常会产生大量并发请求）。
 	startIdx := 0
@@ -86,7 +85,7 @@ func (p *ProxyServer) handleProxyRequest(w http.ResponseWriter, r *http.Request)
 
 	// 记录上传流量（如果有请求体）
 	if r.ContentLength > 0 {
-		p.monitor.RecordUpload(r.ContentLength)
+		p.monitor.RecordUpload(cdnDomain, r.ContentLength)
 	}
 
 	// 仅对无请求体的 GET/HEAD 做快速重试（不同 IPv6），提升可用性与多线程总体速度。
@@ -141,7 +140,7 @@ func (p *ProxyServer) handleProxyRequest(w http.ResponseWriter, r *http.Request)
 
 		// 设置 Host 头为原始 CDN 域名
 		upstreamReq.Header.Del("Host")
-		upstreamReq.Host = cfg.CDNDomain
+		upstreamReq.Host = cdnDomain
 
 		// 移除可能导致问题的头（由 net/http 自动设置）
 		upstreamReq.Header.Del("Content-Length")
@@ -170,10 +169,11 @@ func (p *ProxyServer) handleProxyRequest(w http.ResponseWriter, r *http.Request)
 	if len(displayPath) > 80 {
 		displayPath = displayPath[:77] + "..."
 	}
-	p.logger.Log(
+	p.logger.LogWithCDN(
 		logger.LogLevel(level),
 		fmt.Sprintf("[代理] %s %d %s %s%s -> [%s]",
-			symbol, upstreamResp.StatusCode, r.Method, cfg.CDNDomain, displayPath, ipv6Addr),
+			symbol, upstreamResp.StatusCode, r.Method, cdnDomain, displayPath, ipv6Addr),
+		cdnDomain,
 	)
 
 	// 复制响应头（移除 hop-by-hop headers）
@@ -201,7 +201,7 @@ func (p *ProxyServer) handleProxyRequest(w http.ResponseWriter, r *http.Request)
 		n, readErr := upstreamResp.Body.Read(buf)
 		if n > 0 {
 			// 统计流量
-			p.monitor.RecordDownload(int64(n))
+			p.monitor.RecordDownload(cdnDomain, int64(n))
 			totalBytes += int64(n)
 
 			// 写入响应
@@ -211,7 +211,7 @@ func (p *ProxyServer) handleProxyRequest(w http.ResponseWriter, r *http.Request)
 			}
 
 			// 低延迟策略：每 128KB flush 一次，或首 32KB 立即 flush
-			if canFlush && (totalBytes <= 32*1024 || totalBytes%(128*1024) == 0) {
+			if canFlush && (totalBytes <= 32*1024 || totalBytes%(32*1024) == 0) {
 				flusher.Flush()
 			}
 		}

@@ -222,7 +222,7 @@ class MainWindow(QMainWindow):
             self.toast_manager.show_error("停止服务失败！请查看日志了解详情。")
 
     def update_speed_display(self):
-        """更新速度显示"""
+        """更新速度显示（定时器1秒调用）"""
         if self.service_controller.is_running:
             # 从 Go API 获取状态
             status = self.service_controller.get_status()
@@ -232,6 +232,11 @@ class MainWindow(QMainWindow):
 
             # 更新累计下载量
             self.total_download_label.setText(status.get('total_downloaded', '0 B'))
+
+            # 更新CDN列表的速度显示
+            cdn_stats = status.get('cdn_stats', {})
+            if cdn_stats and hasattr(self, 'cdn_list_widget'):
+                self.cdn_list_widget.update_cdn_speeds(cdn_stats)
         else:
             self.speed_label.setText("0 KB/s")
             self.total_download_label.setText("0 B")
