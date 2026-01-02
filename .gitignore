@@ -38,3 +38,7 @@ steam-proxy/.gocache/*
 *.json
 /dist/
 cdn_config.json
+.gocache
+.gocache/*
+chunk.bin
+.steam-proxy.log

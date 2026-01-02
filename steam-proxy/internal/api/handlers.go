@@ -1,6 +1,7 @@
 package api
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -205,14 +206,22 @@ func (s *APIServer) handleLogStream(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	var out bytes.Buffer
+	out.Grow(512)
+	enc := json.NewEncoder(&out)
+
 	// 先发送最近的 50 条日志
 	recentLogs := s.logger.GetRecentLogs(50)
 	for _, log := range recentLogs {
-		data, err := log.ToJSON()
-		if err != nil {
+		out.Reset()
+		out.WriteString("data: ")
+		if err := enc.Encode(log); err != nil {
 			continue
 		}
-		fmt.Fprintf(w, "data: %s\n\n", data)
+		out.WriteByte('\n')
+		if _, err := w.Write(out.Bytes()); err != nil {
+			return
+		}
 		flusher.Flush()
 	}
 
@@ -228,16 +237,20 @@ func (s *APIServer) handleLogStream(w http.ResponseWriter, r *http.Request) {
 			return
 
 		case log := <-logChan:
-			data, err := log.ToJSON()
-			if err != nil {
+			out.Reset()
+			out.WriteString("data: ")
+			if err := enc.Encode(log); err != nil {
 				continue
 			}
-			fmt.Fprintf(w, "data: %s\n\n", data)
+			out.WriteByte('\n')
+			if _, err := w.Write(out.Bytes()); err != nil {
+				return
+			}
 			flusher.Flush()
 
 		case <-ticker.C:
 			// 发送心跳
-			fmt.Fprintf(w, ": heartbeat\n\n")
+			_, _ = io.WriteString(w, ": heartbeat\n\n")
 			flusher.Flush()
 		}
 	}

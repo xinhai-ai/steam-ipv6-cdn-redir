@@ -20,18 +20,19 @@ import (
 
 // ProxyServer 代理服务器
 type ProxyServer struct {
-	configAtomic atomic.Value  // *config.ProxyConfig（无锁读取）
-	logger       *logger.Logger
-	monitor      *monitor.SpeedMonitor
-	httpClient   *http.Client
-	httpServer   *http.Server
-	httpsServer  *http.Server
-	isRunning    bool
-	mu           sync.RWMutex
-	shutdownChan chan struct{}
-	semaphore    chan struct{} // 并发限制信号量
-	ipv6RR       uint32        // IPv6 轮询计数器（用于多 IPv6 地址分流）
-	cdnBalancer  *CDNLoadBalancer // CDN负载均衡器
+	configAtomic  atomic.Value         // *config.ProxyConfig（无锁读取）
+	logger        *logger.Logger
+	monitor       *monitor.SpeedMonitor
+	httpClient    *http.Client
+	httpServer    *http.Server
+	httpsServer   *http.Server
+	isRunning     bool
+	mu            sync.RWMutex
+	shutdownChan  chan struct{}
+	semaphore     chan struct{}        // 并发限制信号量
+	ipv6RR        uint32               // IPv6 轮询计数器（用于多 IPv6 地址分流）
+	cdnBalancer   *CDNLoadBalancer     // CDN负载均衡器
+	cdnHostMapper *CDNHostMapper       // CDN域名到IPv6映射器
 }
 
 // NewProxyServer 创建新的代理服务器
@@ -56,11 +57,22 @@ func (p *ProxyServer) Start() error {
 
 	cfg := p.configAtomic.Load().(*config.ProxyConfig)
 
-	// 创建 IPv6 HTTP 客户端
+	// 创建并初始化 CDN Host 映射器
+	if p.cdnHostMapper == nil {
+		p.cdnHostMapper = NewCDNHostMapper()
+	}
+	// 添加所有CDN域名到IPv6的映射
+	for _, cdn := range cfg.CDNs {
+		p.cdnHostMapper.Add(cdn.Domain, cdn.IPv6Addresses)
+		p.logger.Info(fmt.Sprintf("添加CDN映射: %s -> %d个IPv6地址", cdn.Domain, len(cdn.IPv6Addresses)))
+	}
+
+	// 创建 IPv6 HTTP 客户端（传入CDN映射器）
 	transport := CreateIPv6Transport(
 		time.Duration(cfg.ConnectTimeout)*time.Second,
 		cfg.MaxConnections,
 		cfg.MaxHostConnections,
+		p.cdnHostMapper, // 传入映射器
 	)
 
 	p.httpClient = &http.Client{

@@ -24,6 +24,7 @@ type ProxyConfig struct {
 	TotalTimeout       int         `json:"total_timeout"`        // 600s
 	ConnectTimeout     int         `json:"connect_timeout"`      // 10s
 	LogLevel           string      `json:"log_level"`
+	UseTLS             bool        `json:"use_tls"` // 是否对上游CDN使用HTTPS
 }
 
 // DefaultConfig 返回默认配置
@@ -40,6 +41,7 @@ func DefaultConfig() *ProxyConfig {
 		TotalTimeout:       600,
 		ConnectTimeout:     10,
 		LogLevel:           "INFO",
+		UseTLS:             true, // 默认使用HTTPS（更好的性能和安全性）
 	}
 }
 

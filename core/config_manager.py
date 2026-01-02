@@ -61,6 +61,7 @@ class AppSettings:
     ssl_key_path: str = "ca.key"
     ssl_key_password: str = "1234"
     https_port: int = 443  # HTTPS 代理端口（HTTP 固定为 80）
+    use_tls: bool = False  # 对上游CDN使用HTTPS（推荐开启，性能更好）
     doh_servers: List[str] = field(default_factory=lambda: [
         "https://dns.alidns.com/dns-query",  # 阿里云 DNS
         "https://dot.pub/dns-query"  # 腾讯 DNSPod

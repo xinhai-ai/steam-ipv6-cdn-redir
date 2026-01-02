@@ -162,7 +162,8 @@ class ServiceController:
                 'max_host_connections': 200,
                 'total_timeout': 600,
                 'connect_timeout': 10,
-                'log_level': 'INFO'
+                'log_level': 'INFO',
+                'use_tls': settings.use_tls  # 是否对上游CDN使用HTTPS
             }
 
             if not self.go_client.send_config(go_config):
@@ -321,7 +322,8 @@ class ServiceController:
                 'max_host_connections': 200,
                 'total_timeout': 600,
                 'connect_timeout': 10,
-                'log_level': 'INFO'
+                'log_level': 'INFO',
+                'use_tls': settings.use_tls  # 是否对上游CDN使用HTTPS
             }
 
             # 3. 发送新配置（Go 会自动重载）
