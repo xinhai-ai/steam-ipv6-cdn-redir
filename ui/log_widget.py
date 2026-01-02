@@ -7,22 +7,15 @@ from PySide6.QtWidgets import QWidget, QVBoxLayout, QPlainTextEdit, QPushButton,
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QColor, QTextCharFormat, QTextCursor
 from network.transparent_proxy import log_queue
+from ui.theme_manager import get_theme_manager
 
 
 class LogWidget(QWidget):
     """日志窗口组件"""
 
-    # 日志级别颜色映射
-    LEVEL_COLORS = {
-        'INFO': QColor(200, 200, 200),  # 灰色
-        'SUCCESS': QColor(100, 200, 100),  # 绿色
-        'WARNING': QColor(255, 200, 100),  # 橙色
-        'ERROR': QColor(255, 100, 100),  # 红色
-        'DEBUG': QColor(150, 150, 200)  # 蓝色
-    }
-
     def __init__(self, parent=None):
         super().__init__(parent)
+        self.theme = get_theme_manager()
         self.init_ui()
 
         # 定时器，用于检查日志队列
@@ -90,7 +83,7 @@ class LogWidget(QWidget):
         cursor.movePosition(QTextCursor.End)
 
         text_format = QTextCharFormat()
-        text_format.setForeground(self.LEVEL_COLORS.get(level, QColor(255, 255, 255)))
+        text_format.setForeground(self.theme.get_log_color(level))
 
         cursor.insertText(log_text + '\n', text_format)
 

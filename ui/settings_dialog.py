@@ -12,6 +12,7 @@ from PySide6.QtWidgets import (
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QColor
 from core.cdn_manager import CDNManager
+from ui.theme_manager import get_theme_manager
 from utils.certificate_manager import CertificateManager
 
 
@@ -23,6 +24,7 @@ class SettingsDialog(QDialog):
         self.cdn_manager = cdn_manager
         self.settings = cdn_manager.get_settings()
         self.cert_manager = CertificateManager("ca.crt")
+        self.theme = get_theme_manager()
 
         self.setWindowTitle("设置")
         self.setMinimumWidth(600)
@@ -188,7 +190,7 @@ class SettingsDialog(QDialog):
 
         # 添加说明
         http_label = QLabel("HTTP 端口固定为 80")
-        http_label.setStyleSheet("color: gray; font-size: 10pt;")
+        http_label.setStyleSheet(self.theme.get_label_stylesheet('secondary') + " font-size: 10pt;")
         proxy_layout.addRow("", http_label)
 
         proxy_group.setLayout(proxy_layout)
@@ -217,20 +219,7 @@ class SettingsDialog(QDialog):
 
         self.doh_servers_list = QListWidget()
         self.doh_servers_list.setMaximumHeight(120)
-        self.doh_servers_list.setStyleSheet("""
-            QListWidget {
-                border: 1px solid #ccc;
-                border-radius: 3px;
-                background-color: white;
-            }
-            QListWidget::item {
-                padding: 5px;
-            }
-            QListWidget::item:selected {
-                background-color: #2196F3;
-                color: white;
-            }
-        """)
+        self.doh_servers_list.setStyleSheet(self.theme.get_list_widget_stylesheet())
         doh_layout.addWidget(self.doh_servers_list)
 
         # DoH 服务器操作按钮
@@ -260,7 +249,7 @@ class SettingsDialog(QDialog):
             "DoH 用于安全地解析 CDN 的 IPv6 地址。\n"
             "默认服务器：阿里云 DNS、腾讯 DNSPod"
         )
-        doh_info.setStyleSheet("color: #666; font-size: 10pt; margin-top: 5px;")
+        doh_info.setStyleSheet(self.theme.get_label_stylesheet('secondary') + " font-size: 10pt; margin-top: 5px;")
         doh_info.setWordWrap(True)
         doh_layout.addWidget(doh_info)
 
@@ -273,7 +262,8 @@ class SettingsDialog(QDialog):
             "监听 80 和 443 端口需要管理员权限。"
         )
         hint_label.setWordWrap(True)
-        hint_label.setStyleSheet("color: #FF6B35; padding: 10px;")
+        warning_color = self.theme.get_warning_color()
+        hint_label.setStyleSheet(f"color: rgb({warning_color.red()}, {warning_color.green()}, {warning_color.blue()}); padding: 10px;")
         layout.addWidget(hint_label)
 
         layout.addStretch()
@@ -297,7 +287,7 @@ class SettingsDialog(QDialog):
         self.cert_info_text = QTextEdit()
         self.cert_info_text.setReadOnly(True)
         self.cert_info_text.setMaximumHeight(100)
-        self.cert_info_text.setStyleSheet("background-color: #f5f5f5; padding: 5px;")
+        self.cert_info_text.setStyleSheet(self.theme.get_text_edit_stylesheet())
         status_layout.addWidget(self.cert_info_text)
 
         status_group.setLayout(status_layout)
@@ -339,7 +329,7 @@ class SettingsDialog(QDialog):
             "• 卸载程序时建议同时卸载证书"
         )
         info_text.setWordWrap(True)
-        info_text.setStyleSheet("color: #666; padding: 10px;")
+        info_text.setStyleSheet(self.theme.get_label_stylesheet('secondary') + " padding: 10px;")
         info_layout.addWidget(info_text)
 
         info_group.setLayout(info_layout)
@@ -354,15 +344,17 @@ class SettingsDialog(QDialog):
 
         if is_installed:
             self.cert_status_label.setText("✅ 证书已安装")
+            success_color = self.theme.get_success_color()
             self.cert_status_label.setStyleSheet(
-                "font-weight: bold; font-size: 12pt; padding: 10px; color: #4CAF50;"
+                f"font-weight: bold; font-size: 12pt; padding: 10px; color: rgb({success_color.red()}, {success_color.green()}, {success_color.blue()});"
             )
             self.install_cert_btn.setEnabled(False)
             self.uninstall_cert_btn.setEnabled(True)
         else:
             self.cert_status_label.setText("❌ 证书未安装")
+            error_color = self.theme.get_error_color()
             self.cert_status_label.setStyleSheet(
-                "font-weight: bold; font-size: 12pt; padding: 10px; color: #F44336;"
+                f"font-weight: bold; font-size: 12pt; padding: 10px; color: rgb({error_color.red()}, {error_color.green()}, {error_color.blue()});"
             )
             self.install_cert_btn.setEnabled(True)
             self.uninstall_cert_btn.setEnabled(False)

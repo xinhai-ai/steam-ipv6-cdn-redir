@@ -18,6 +18,7 @@ from ui.cdn_list_widget import CDNListWidget
 from ui.log_widget import LogWidget
 from ui.toast import ToastManager
 from ui.settings_dialog import SettingsDialog
+from ui.theme_manager import get_theme_manager
 from utils.certificate_manager import CertificateManager
 
 
@@ -33,6 +34,7 @@ class MainWindow(QMainWindow):
         self.cdn_manager = CDNManager()
         self.service_controller = ServiceController(self.cdn_manager)
         self.cert_manager = CertificateManager("ca.crt")
+        self.theme = get_theme_manager()
 
         # 初始化 Toast 管理器
         self.toast_manager = None  # 稍后在 UI 初始化后创建
@@ -88,16 +90,15 @@ class MainWindow(QMainWindow):
         # 证书状态显示
         cert_frame = QFrame()
         cert_frame.setFrameShape(QFrame.StyledPanel)
-        cert_frame.setStyleSheet("""
-            QFrame {
-                background-color: #f0f0f0;
-                padding: 2px 8px;
-            }
-        """)
+        cert_frame.setStyleSheet(self.theme.get_frame_stylesheet())
         cert_layout = QHBoxLayout(cert_frame)
         cert_layout.setContentsMargins(5, 2, 5, 2)
 
-        cert_layout.addWidget(QLabel("证书:"))
+        cert_text_label = QLabel("证书:")
+        text_color = self.theme.get_text_color()
+        cert_text_label.setStyleSheet(f"color: rgb({text_color.red()}, {text_color.green()}, {text_color.blue()});")
+        cert_layout.addWidget(cert_text_label)
+
         self.cert_status_label = QLabel("检测中...")
         self.cert_status_label.setStyleSheet("font-weight: bold;")
         cert_layout.addWidget(self.cert_status_label)
@@ -112,16 +113,24 @@ class MainWindow(QMainWindow):
 
         # 速度显示
         speed_layout = QHBoxLayout()
-        speed_layout.addWidget(QLabel("当前速度:"))
+
+        speed_label_text = QLabel("当前速度:")
+        text_color = self.theme.get_text_color()
+        speed_label_text.setStyleSheet(f"color: rgb({text_color.red()}, {text_color.green()}, {text_color.blue()});")
+        speed_layout.addWidget(speed_label_text)
+
         self.speed_label = QLabel("0 KB/s")
-        self.speed_label.setStyleSheet("font-weight: bold; font-size: 14px;")
+        self.speed_label.setStyleSheet(f"font-weight: bold; font-size: 14px; color: rgb({text_color.red()}, {text_color.green()}, {text_color.blue()});")
         speed_layout.addWidget(self.speed_label)
 
         speed_layout.addSpacing(20)
 
-        speed_layout.addWidget(QLabel("累计下载:"))
+        download_label_text = QLabel("累计下载:")
+        download_label_text.setStyleSheet(f"color: rgb({text_color.red()}, {text_color.green()}, {text_color.blue()});")
+        speed_layout.addWidget(download_label_text)
+
         self.total_download_label = QLabel("0 B")
-        self.total_download_label.setStyleSheet("font-weight: bold; font-size: 14px;")
+        self.total_download_label.setStyleSheet(f"font-weight: bold; font-size: 14px; color: rgb({text_color.red()}, {text_color.green()}, {text_color.blue()});")
         speed_layout.addWidget(self.total_download_label)
 
         control_layout.addLayout(speed_layout)
@@ -254,10 +263,16 @@ class MainWindow(QMainWindow):
 
         if is_installed:
             self.cert_status_label.setText("✅ 已安装")
-            self.cert_status_label.setStyleSheet("font-weight: bold; color: #4CAF50;")
+            success_color = self.theme.get_success_color()
+            self.cert_status_label.setStyleSheet(
+                f"font-weight: bold; color: rgb({success_color.red()}, {success_color.green()}, {success_color.blue()});"
+            )
         else:
-            self.cert_status_label.setText("❌ 未安装")
-            self.cert_status_label.setStyleSheet("font-weight: bold; color: #F44336;")
+            self.cert_status_label.setText("❌ 未安装(点我设置)")
+            error_color = self.theme.get_error_color()
+            self.cert_status_label.setStyleSheet(
+                f"font-weight: bold; color: rgb({error_color.red()}, {error_color.green()}, {error_color.blue()});"
+            )
 
     def quit_application(self):
         """退出应用程序"""

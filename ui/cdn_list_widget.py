@@ -11,6 +11,7 @@ from PySide6.QtCore import Qt, QThread, Signal
 from PySide6.QtGui import QColor
 from core.cdn_manager import CDNManager
 from ui.toast import ToastManager
+from ui.theme_manager import get_theme_manager
 
 
 class WorkerThread(QThread):
@@ -60,6 +61,7 @@ class CDNListWidget(QWidget):
         self.toast_manager = None  # 延迟设置
         self.selected_cdn_domain = None
         self._is_loading = False  # 防止递归加载标志
+        self.theme = get_theme_manager()
         self.init_ui()
         self.load_cdn_list()
 
@@ -150,14 +152,16 @@ class CDNListWidget(QWidget):
             domain_item = QTableWidgetItem(cdn_info.domain)
             domain_item.setFlags(domain_item.flags() & ~Qt.ItemIsEditable)
             if is_selected:
-                domain_item.setBackground(QColor(230, 255, 230))  # 浅绿色背景
+                domain_item.setBackground(self.theme.get_cdn_selected_bg())
+                domain_item.setForeground(self.theme.get_text_color())
             self.table.setItem(row, 1, domain_item)
 
             # 名称
             name_item = QTableWidgetItem(cdn_info.name)
             name_item.setFlags(name_item.flags() & ~Qt.ItemIsEditable)
             if is_selected:
-                name_item.setBackground(QColor(230, 255, 230))
+                name_item.setBackground(self.theme.get_cdn_selected_bg())
+                name_item.setForeground(self.theme.get_text_color())
             self.table.setItem(row, 2, name_item)
 
             # IPv6 支持
@@ -171,11 +175,14 @@ class CDNListWidget(QWidget):
             ipv6_item = QTableWidgetItem(status_text)
             ipv6_item.setFlags(ipv6_item.flags() & ~Qt.ItemIsEditable)
             if is_selected:
-                ipv6_item.setBackground(QColor(230, 255, 230))
+                ipv6_item.setBackground(self.theme.get_cdn_selected_bg())
+                ipv6_item.setForeground(self.theme.get_text_color())
             elif cdn_info.ipv6_supported:
-                ipv6_item.setBackground(QColor(200, 255, 200))
+                ipv6_item.setBackground(self.theme.get_cdn_ipv6_supported_bg())
+                ipv6_item.setForeground(self.theme.get_text_color())
             else:
-                ipv6_item.setBackground(QColor(255, 200, 200))
+                ipv6_item.setBackground(self.theme.get_cdn_ipv6_unsupported_bg())
+                ipv6_item.setForeground(self.theme.get_text_color())
             self.table.setItem(row, 3, ipv6_item)
 
             # 延迟
@@ -183,17 +190,22 @@ class CDNListWidget(QWidget):
                 latency_text = f"{cdn_info.latency_ms:.1f}"
                 latency_item = QTableWidgetItem(latency_text)
                 if is_selected:
-                    latency_item.setBackground(QColor(230, 255, 230))
+                    latency_item.setBackground(self.theme.get_cdn_selected_bg())
+                    latency_item.setForeground(self.theme.get_text_color())
                 elif cdn_info.latency_ms < 100:
-                    latency_item.setBackground(QColor(200, 255, 200))
+                    latency_item.setBackground(self.theme.get_cdn_latency_good_bg())
+                    latency_item.setForeground(self.theme.get_text_color())
                 elif cdn_info.latency_ms < 500:
-                    latency_item.setBackground(QColor(255, 255, 200))
+                    latency_item.setBackground(self.theme.get_cdn_latency_medium_bg())
+                    latency_item.setForeground(self.theme.get_text_color())
                 else:
-                    latency_item.setBackground(QColor(255, 200, 200))
+                    latency_item.setBackground(self.theme.get_cdn_latency_bad_bg())
+                    latency_item.setForeground(self.theme.get_text_color())
             else:
                 latency_item = QTableWidgetItem("N/A")
                 if is_selected:
-                    latency_item.setBackground(QColor(230, 255, 230))
+                    latency_item.setBackground(self.theme.get_cdn_selected_bg())
+                    latency_item.setForeground(self.theme.get_text_color())
             latency_item.setFlags(latency_item.flags() & ~Qt.ItemIsEditable)
             self.table.setItem(row, 4, latency_item)
 
@@ -201,14 +213,16 @@ class CDNListWidget(QWidget):
             speed_item = QTableWidgetItem("0 KB/s")
             speed_item.setFlags(speed_item.flags() & ~Qt.ItemIsEditable)
             if is_selected:
-                speed_item.setBackground(QColor(230, 255, 230))
+                speed_item.setBackground(self.theme.get_cdn_selected_bg())
+                speed_item.setForeground(self.theme.get_text_color())
             self.table.setItem(row, 5, speed_item)
 
             # 累计流量（初始为0）
             traffic_item = QTableWidgetItem("0 B")
             traffic_item.setFlags(traffic_item.flags() & ~Qt.ItemIsEditable)
             if is_selected:
-                traffic_item.setBackground(QColor(230, 255, 230))
+                traffic_item.setBackground(self.theme.get_cdn_selected_bg())
+                traffic_item.setForeground(self.theme.get_text_color())
             self.table.setItem(row, 6, traffic_item)
 
         # 加载完成，清除标志

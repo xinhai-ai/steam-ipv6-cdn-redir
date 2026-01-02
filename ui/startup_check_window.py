@@ -9,6 +9,7 @@ from PySide6.QtWidgets import (
 )
 from PySide6.QtCore import Qt, QTimer, Signal
 from PySide6.QtGui import QFont, QPixmap
+from ui.theme_manager import get_theme_manager
 
 
 class StartupCheckWindow(QDialog):
@@ -22,6 +23,9 @@ class StartupCheckWindow(QDialog):
         self.setWindowTitle("Steam CDN Redir - 启动检查")
         self.setFixedSize(650, 600)  # 恢复原始大小
         self.setWindowFlags(Qt.Dialog | Qt.FramelessWindowHint)
+
+        # 主题管理器
+        self.theme = get_theme_manager()
 
         # 检查结果
         self.admin_check = False
@@ -64,7 +68,8 @@ class StartupCheckWindow(QDialog):
 
         # 内容区域
         content = QFrame()
-        content.setStyleSheet("background-color: white;")
+        bg_color = self.theme.get_background_color('lighter')
+        content.setStyleSheet(f"background-color: rgb({bg_color.red()}, {bg_color.green()}, {bg_color.blue()});")
         content_layout = QVBoxLayout(content)
         content_layout.setContentsMargins(20, 20, 20, 20)
         content_layout.setSpacing(12)
@@ -111,23 +116,27 @@ class StartupCheckWindow(QDialog):
 
         # 详细信息区域
         info_label = QLabel("详细信息:")
-        info_label.setStyleSheet("font-weight: bold; font-size: 12px; margin-top: 5px;")
+        text_color = self.theme.get_text_color()
+        info_label.setStyleSheet(f"font-weight: bold; font-size: 12px; margin-top: 5px; color: rgb({text_color.red()}, {text_color.green()}, {text_color.blue()});")
         content_layout.addWidget(info_label)
 
         self.info_text = QTextEdit()
         self.info_text.setReadOnly(True)
         self.info_text.setMinimumHeight(120)
         self.info_text.setMaximumHeight(150)
-        self.info_text.setStyleSheet("""
-            QTextEdit {
-                background-color: #f9f9f9;
-                border: 1px solid #ddd;
+        info_bg = self.theme.get_background_color('light')
+        border_color = self.theme.get_border_color()
+        self.info_text.setStyleSheet(f"""
+            QTextEdit {{
+                background-color: rgb({info_bg.red()}, {info_bg.green()}, {info_bg.blue()});
+                color: rgb({text_color.red()}, {text_color.green()}, {text_color.blue()});
+                border: 1px solid rgb({border_color.red()}, {border_color.green()}, {border_color.blue()});
                 border-radius: 4px;
                 padding: 8px;
                 font-family: Consolas, 'Courier New', monospace;
                 font-size: 10px;
                 line-height: 1.4;
-            }
+            }}
         """)
         content_layout.addWidget(self.info_text)
 
@@ -194,10 +203,11 @@ class StartupCheckWindow(QDialog):
         """创建检查项"""
         frame = QFrame()
         frame.setMinimumHeight(50)
-        frame.setStyleSheet("""
-            QFrame {
-                background-color: #fafafa;
-            }
+        item_bg = self.theme.get_background_color('light')
+        frame.setStyleSheet(f"""
+            QFrame {{
+                background-color: rgb({item_bg.red()}, {item_bg.green()}, {item_bg.blue()});
+            }}
         """)
 
         layout = QHBoxLayout(frame)
@@ -213,7 +223,8 @@ class StartupCheckWindow(QDialog):
 
         # 标题
         title_label = QLabel(title)
-        title_label.setStyleSheet("font-weight: bold; font-size: 14px; color: #333;")
+        text_color = self.theme.get_text_color()
+        title_label.setStyleSheet(f"font-weight: bold; font-size: 14px; color: rgb({text_color.red()}, {text_color.green()}, {text_color.blue()});")
         title_label.setMinimumWidth(100)
         layout.addWidget(title_label)
 
@@ -221,13 +232,15 @@ class StartupCheckWindow(QDialog):
 
         # 状态文本
         status_label = QLabel(status)
-        status_label.setStyleSheet("color: #666; font-size: 12px;")
+        secondary_color = self.theme.get_text_color('secondary')
+        status_label.setStyleSheet(f"color: rgb({secondary_color.red()}, {secondary_color.green()}, {secondary_color.blue()}); font-size: 12px;")
         status_label.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
         layout.addWidget(status_label)
 
         # 保存引用
         frame.icon_label = icon_label
         frame.status_label = status_label
+        frame.title_label = title_label
 
         return frame
 
@@ -241,19 +254,35 @@ class StartupCheckWindow(QDialog):
             if success:
                 item.icon_label.setText("✅")
                 item.icon_label.setStyleSheet("font-size: 24px;")
-                item.setStyleSheet("""
-                    QFrame {
-                        background-color: #e8f5e9;
-                    }
+                # 成功背景色
+                if self.theme.is_dark_mode():
+                    success_bg = "rgb(40, 80, 40)"  # 深色模式：深绿色
+                else:
+                    success_bg = "rgb(232, 245, 233)"  # 浅色模式：浅绿色
+                text_color = self.theme.get_text_color()
+                item.setStyleSheet(f"""
+                    QFrame {{
+                        background-color: {success_bg};
+                    }}
                 """)
+                # 更新标题颜色
+                item.title_label.setStyleSheet(f"font-weight: bold; font-size: 14px; color: rgb({text_color.red()}, {text_color.green()}, {text_color.blue()});")
             else:
                 item.icon_label.setText("❌")
                 item.icon_label.setStyleSheet("font-size: 24px;")
-                item.setStyleSheet("""
-                    QFrame {
-                        background-color: #ffebee;
-                    }
+                # 失败背景色
+                if self.theme.is_dark_mode():
+                    error_bg = "rgb(80, 40, 40)"  # 深色模式：深红色
+                else:
+                    error_bg = "rgb(255, 235, 238)"  # 浅色模式：浅红色
+                text_color = self.theme.get_text_color()
+                item.setStyleSheet(f"""
+                    QFrame {{
+                        background-color: {error_bg};
+                    }}
                 """)
+                # 更新标题颜色
+                item.title_label.setStyleSheet(f"font-weight: bold; font-size: 14px; color: rgb({text_color.red()}, {text_color.green()}, {text_color.blue()});")
 
     def add_log(self, message: str, level: str = "INFO"):
         """添加日志"""

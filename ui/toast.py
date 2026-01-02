@@ -6,21 +6,15 @@ Toast 通知组件
 from PySide6.QtWidgets import QLabel, QGraphicsOpacityEffect, QWidget
 from PySide6.QtCore import Qt, QTimer, QPropertyAnimation, QEasingCurve
 from PySide6.QtGui import QColor
+from ui.theme_manager import get_theme_manager
 
 
 class Toast(QLabel):
     """Toast 通知组件"""
 
-    # 通知类型对应的背景色
-    TYPE_COLORS = {
-        'info': QColor(80, 120, 200),      # 蓝色
-        'success': QColor(80, 200, 120),   # 绿色
-        'warning': QColor(255, 180, 80),   # 橙色
-        'error': QColor(220, 80, 80)       # 红色
-    }
-
     def __init__(self, parent=None):
         super().__init__(parent)
+        self.theme = get_theme_manager()
 
         # 不使用独立窗口，而是作为父组件的子组件
         self.setWindowFlags(Qt.FramelessWindowHint)
@@ -28,18 +22,6 @@ class Toast(QLabel):
 
         # 初始隐藏
         self.hide()
-
-        # 样式
-        self.setStyleSheet("""
-            QLabel {
-                background-color: rgba(50, 50, 50, 230);
-                color: white;
-                padding: 15px 25px;
-                border-radius: 8px;
-                font-size: 14px;
-                font-weight: bold;
-            }
-        """)
 
         self.setAlignment(Qt.AlignCenter)
 
@@ -84,8 +66,19 @@ class Toast(QLabel):
 
         self.setText(message)
 
-        # 设置颜色
-        color = self.TYPE_COLORS.get(message_type, self.TYPE_COLORS['info'])
+        # 根据类型获取颜色
+        if message_type == 'info':
+            color = self.theme.get_info_color()
+        elif message_type == 'success':
+            color = self.theme.get_success_color()
+        elif message_type == 'warning':
+            color = self.theme.get_warning_color()
+        elif message_type == 'error':
+            color = self.theme.get_error_color()
+        else:
+            color = self.theme.get_info_color()
+
+        # 设置样式
         self.setStyleSheet(f"""
             QLabel {{
                 background-color: rgba({color.red()}, {color.green()}, {color.blue()}, 230);
