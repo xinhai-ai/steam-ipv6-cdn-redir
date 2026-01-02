@@ -20,6 +20,7 @@ from ui.toast import ToastManager
 from ui.settings_dialog import SettingsDialog
 from ui.theme_manager import get_theme_manager
 from utils.certificate_manager import CertificateManager
+from version import __version__, __build_date__, __git_commit__
 
 
 class MainWindow(QMainWindow):
@@ -309,16 +310,23 @@ class MainWindow(QMainWindow):
 
     def show_about(self):
         """显示关于对话框"""
+        # 构建版本信息
+        version_info = f"版本：{__version__}"
+        if __git_commit__ and __git_commit__ != "dev":
+            version_info += f" (commit: {__git_commit__[:8]})"
+        if __build_date__:
+            version_info += f"<br>构建日期：{__build_date__}"
+
         QMessageBox.about(
             self,
             "关于",
-            "<h3>Steam CDN IPv6 重定向工具</h3>"
-            "<p>版本：1.0.0</p>"
-            "<p>一个专为 IPv6 环境设计的 Steam CDN 重定向工具。</p>"
-            "<p>适用于校园网 IPv6 免流等场景。</p>"
-            "<hr>"
-            "<p>© 2025 Steam CDN Redirector</p>"
-            "<p>使用热情 ❤ 与 Golang 以及 PySide6 构建</p>"
+            f"<h3>Steam CDN IPv6 重定向工具</h3>"
+            f"<p>{version_info}</p>"
+            f"<p>一个专为 IPv6 环境设计的 Steam CDN 重定向工具。</p>"
+            f"<p>适用于校园网 IPv6 免流等场景。</p>"
+            f"<hr>"
+            f"<p>© 2025 Steam CDN Redirector</p>"
+            f"<p>使用热情 ❤ 与 Golang 以及 PySide6 构建</p>"
         )
 
     def closeEvent(self, event: QCloseEvent):
