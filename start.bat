@@ -43,7 +43,7 @@ if %errorLevel% neq 0 (
 )
 
 :: Compile Go program
-go build -o steam-proxy.exe ./cmd/steam-proxy
+go build -tags=debug -o steam-proxy.exe ./cmd/steam-proxy
 if %errorLevel% neq 0 (
     echo.
     echo [ERROR] Go program compilation failed

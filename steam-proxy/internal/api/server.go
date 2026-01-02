@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"net/http"
-	"net/http/pprof"
 	"sync"
 	"time"
 
@@ -60,12 +59,11 @@ func (s *APIServer) Start() error {
 	mux.HandleFunc("/api/health", s.handleHealth)
 	mux.HandleFunc("/api/logs/stream", s.handleLogStream)
 
-	// pprof（仅监听本机回环地址）
-	mux.HandleFunc("/debug/pprof/", pprof.Index)
-	mux.HandleFunc("/debug/pprof/cmdline", pprof.Cmdline)
-	mux.HandleFunc("/debug/pprof/profile", pprof.Profile)
-	mux.HandleFunc("/debug/pprof/symbol", pprof.Symbol)
-	mux.HandleFunc("/debug/pprof/trace", pprof.Trace)
+	// pprof 调试端点（仅开发版本包含，发布版本自动剔除）
+	registerPprofHandlers(mux)
+	if pprofEnabled {
+		s.logger.Info("pprof 调试端点已启用: http://127.0.0.1:8765/debug/pprof/")
+	}
 
 	// 创建 HTTP 服务器
 	s.httpServer = &http.Server{

@@ -118,75 +118,9 @@ class ConfigManager:
         """创建默认配置"""
         # 从现有的 cdn_use.txt 迁移数据
         default_cdns = {
-            "st.dl.eccdnx.com": CDNInfo(
-                domain="st.dl.eccdnx.com",
-                name="白山云",
-                region="CN",
-                ipv6_supported=False,
-                ipv6_addresses=[],
-                last_ipv6_check=None,
-                latency_ms=None,
-                last_latency_check=None,
-                enabled=True
-            ),
             "st.dl.bscstorage.net": CDNInfo(
                 domain="st.dl.bscstorage.net",
-                name="白山云2",
-                region="CN",
-                ipv6_supported=False,
-                ipv6_addresses=[],
-                last_ipv6_check=None,
-                latency_ms=None,
-                last_latency_check=None,
-                enabled=True
-            ),
-            "st.dl.pinyuncloud.com": CDNInfo(
-                domain="st.dl.pinyuncloud.com",
-                name="白山云3",
-                region="CN",
-                ipv6_supported=False,
-                ipv6_addresses=[],
-                last_ipv6_check=None,
-                latency_ms=None,
-                last_latency_check=None,
-                enabled=True
-            ),
-            "dl.steam.clngaa.com": CDNInfo(
-                domain="dl.steam.clngaa.com",
-                name="新流云(可能用不了)",
-                region="CN",
-                ipv6_supported=False,
-                ipv6_addresses=[],
-                last_ipv6_check=None,
-                latency_ms=None,
-                last_latency_check=None,
-                enabled=True
-            ),
-            "xz.pphimalayanrt.com": CDNInfo(
-                domain="xz.pphimalayanrt.com",
-                name="阿里云(可能用不了)",
-                region="CN",
-                ipv6_supported=False,
-                ipv6_addresses=[],
-                last_ipv6_check=None,
-                latency_ms=None,
-                last_latency_check=None,
-                enabled=True
-            ),
-            "lv.queniujq.cn": CDNInfo(
-                domain="lv.queniujq.cn",
-                name="阿里云2",
-                region="CN",
-                ipv6_supported=False,
-                ipv6_addresses=[],
-                last_ipv6_check=None,
-                latency_ms=None,
-                last_latency_check=None,
-                enabled=True
-            ),
-            "alibaba.cdn.steampipe.steamcontent.com": CDNInfo(
-                domain="alibaba.cdn.steampipe.steamcontent.com",
-                name="阿里云3",
+                name="白山云",
                 region="CN",
                 ipv6_supported=False,
                 ipv6_addresses=[],
@@ -198,17 +132,6 @@ class ConfigManager:
             "fastly.cdn.steampipe.steamcontent.com": CDNInfo(
                 domain="fastly.cdn.steampipe.steamcontent.com",
                 name="Fastly 国际",
-                region="INTL",
-                ipv6_supported=False,
-                ipv6_addresses=[],
-                last_ipv6_check=None,
-                latency_ms=None,
-                last_latency_check=None,
-                enabled=True
-            ),
-            "edge.steam-dns.top.comcast.net": CDNInfo(
-                domain="edge.steam-dns.top.comcast.net",
-                name="edgecast 国际",
                 region="INTL",
                 ipv6_supported=False,
                 ipv6_addresses=[],
@@ -250,9 +173,9 @@ class ConfigManager:
                 last_latency_check=None,
                 enabled=True
             ),
-            "google.cdn.steampipe.steamcontent.com": CDNInfo(
-                domain="google.cdn.steampipe.steamcontent.com",
-                name="Google CDN 国际",
+            "akamai.cdn.steampipe.steamcontent.com": CDNInfo(
+                domain="akamai.cdn.steampipe.steamcontent.com",
+                name="Akamai CDN 4 国际",
                 region="INTL",
                 ipv6_supported=False,
                 ipv6_addresses=[],
@@ -263,7 +186,7 @@ class ConfigManager:
             ),
             "google2.cdn.steampipe.steamcontent.com": CDNInfo(
                 domain="google2.cdn.steampipe.steamcontent.com",
-                name="Google CDN 2 国际",
+                name="Google CDN 国际",
                 region="INTL",
                 ipv6_supported=False,
                 ipv6_addresses=[],

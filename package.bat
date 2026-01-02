@@ -37,7 +37,7 @@ if %errorlevel% neq 0 (
 REM Step 1: Compile Go program
 echo [1/4] Compiling Go proxy server...
 cd steam-proxy
-go build -ldflags="-s -w" -o steam-proxy.exe ./cmd/steam-proxy
+go build -tags=release -ldflags="-s -w" -o steam-proxy.exe ./cmd/steam-proxy
 if %errorlevel% neq 0 (
     echo [ERROR] Failed to compile Go program
     cd ..
