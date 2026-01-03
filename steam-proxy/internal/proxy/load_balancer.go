@@ -4,7 +4,7 @@ import (
 	"sync"
 	"sync/atomic"
 
-	"github.com/steam-cdn-redir/steam-proxy/internal/config"
+	"github.com/steam-ipv6-cdn-redir/steam-proxy/internal/config"
 )
 
 // CDNLoadBalancer CDN负载均衡器

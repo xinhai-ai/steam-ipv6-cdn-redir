@@ -13,9 +13,9 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/steam-cdn-redir/steam-proxy/internal/config"
-	"github.com/steam-cdn-redir/steam-proxy/internal/logger"
-	"github.com/steam-cdn-redir/steam-proxy/internal/monitor"
+	"github.com/steam-ipv6-cdn-redir/steam-proxy/internal/config"
+	"github.com/steam-ipv6-cdn-redir/steam-proxy/internal/logger"
+	"github.com/steam-ipv6-cdn-redir/steam-proxy/internal/monitor"
 )
 
 // ProxyServer 代理服务器

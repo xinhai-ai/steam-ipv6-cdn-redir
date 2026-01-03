@@ -159,7 +159,7 @@ def package_with_pyinstaller():
 
     # 运行 PyInstaller with real-time output filtering
     process = subprocess.Popen(
-        [sys.executable, '-m', 'PyInstaller', 'steam_cdn_redir.spec', '--noconfirm'],
+        [sys.executable, '-m', 'PyInstaller', 'steam_ipv6_cdn_redir.spec', '--noconfirm'],
         stdout=subprocess.PIPE,
         stderr=subprocess.STDOUT,
         text=True,
@@ -183,9 +183,9 @@ def package_with_pyinstaller():
         return False
 
     # 检查可执行文件是否生成
-    dist_exe = Path('dist/SteamCDNRedir.exe')
+    dist_exe = Path('dist/SteamIPv6CDNRedir.exe')
     if not dist_exe.exists():
-        print_error("SteamCDNRedir.exe not found in dist folder")
+        print_error("SteamIPv6CDNRedir.exe not found in dist folder")
         return False
 
     print_success("Python application packaged successfully")
@@ -197,7 +197,7 @@ def create_release_package(version):
     """创建发布包"""
     print_step(4, 5, "Creating release package")
 
-    release_dir = Path(f'dist/Steam-CDN-Redir-v{version}')
+    release_dir = Path(f'dist/Steam-IPv6-CDN-Redir-v{version}')
 
     # 删除旧的发布包目录
     if release_dir.exists():
@@ -208,7 +208,7 @@ def create_release_package(version):
 
     # 复制文件
     files_to_copy = {
-        'dist/SteamCDNRedir.exe': 'Steam-CDN-Redir.exe',
+        'dist/SteamIPv6CDNRedir.exe': 'Steam-IPv6-CDN-Redir.exe',
         'steam-proxy.exe': 'steam-proxy.exe',
         'ca.crt': 'ca.crt',
         'ca.key': 'ca.key',
@@ -259,11 +259,11 @@ def display_results(version, release_dir):
     print()
 
     # 显示文件大小
-    main_exe = Path('dist/SteamCDNRedir.exe')
+    main_exe = Path('dist/SteamIPv6CDNRedir.exe')
     proxy_exe = Path('steam-proxy.exe')
 
     if main_exe.exists():
-        print(f"Main program: Steam-CDN-Redir.exe ({get_file_size(main_exe)})")
+        print(f"Main program: Steam-IPv6-CDN-Redir.exe ({get_file_size(main_exe)})")
 
     if proxy_exe.exists():
         print(f"Go proxy: steam-proxy.exe ({get_file_size(proxy_exe)})")
@@ -274,8 +274,8 @@ def display_results(version, release_dir):
 
     # 下一步提示
     print("Next steps:")
-    print(f"1. Test run: {release_dir}\\Steam-CDN-Redir.exe")
-    print(f"2. Compress release package as Steam-CDN-Redir-v{version}.zip")
+    print(f"1. Test run: {release_dir}\\Steam-IPv6-CDN-Redir.exe")
+    print(f"2. Compress release package as Steam-IPv6-CDN-Redir-v{version}.zip")
     print(f"3. Create Git tag: git tag -a v{version} -m \"Release v{version}\"")
     print(f"4. Push tag: git push origin v{version}")
     print()
@@ -286,7 +286,7 @@ def display_results(version, release_dir):
 
 def main():
     """主函数"""
-    print_header("Steam CDN Redirector - Build Package")
+    print_header("Steam IPv6 CDN Redirector - Build Package")
 
     # 1. 检查环境
     if not check_command('go'):

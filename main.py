@@ -45,8 +45,8 @@ def main():
     """主函数"""
     # 创建应用程序实例
     app = QApplication(sys.argv)
-    app.setApplicationName("Steam CDN IPv6 重定向工具")
-    app.setOrganizationName("SteamCDNRedir")
+    app.setApplicationName("Steam IPv6 CDN 重定向工具")
+    app.setOrganizationName("SteamIPv6CDNRedir")
 
     # 加载配置以检查是否首次运行
     config = ConfigManager()

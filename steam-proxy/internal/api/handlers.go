@@ -8,7 +8,7 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/steam-cdn-redir/steam-proxy/internal/config"
+	"github.com/steam-ipv6-cdn-redir/steam-proxy/internal/config"
 )
 
 // StatusResponse 状态响应

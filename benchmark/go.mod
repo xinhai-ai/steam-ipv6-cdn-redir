@@ -1,3 +1,3 @@
-module github.com/steam-cdn-redir/benchmark
+module github.com/steam-ipv6-cdn-redir/benchmark
 
 go 1.24.4

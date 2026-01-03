@@ -11,8 +11,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/steam-cdn-redir/steam-proxy/internal/config"
-	"github.com/steam-cdn-redir/steam-proxy/internal/logger"
+	"github.com/steam-ipv6-cdn-redir/steam-proxy/internal/config"
+	"github.com/steam-ipv6-cdn-redir/steam-proxy/internal/logger"
 )
 
 var proxyCopyBufPool = sync.Pool{

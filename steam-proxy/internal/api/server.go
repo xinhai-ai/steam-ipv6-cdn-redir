@@ -7,10 +7,10 @@ import (
 	"sync"
 	"time"
 
-	"github.com/steam-cdn-redir/steam-proxy/internal/config"
-	"github.com/steam-cdn-redir/steam-proxy/internal/logger"
-	"github.com/steam-cdn-redir/steam-proxy/internal/monitor"
-	"github.com/steam-cdn-redir/steam-proxy/internal/proxy"
+	"github.com/steam-ipv6-cdn-redir/steam-proxy/internal/config"
+	"github.com/steam-ipv6-cdn-redir/steam-proxy/internal/logger"
+	"github.com/steam-ipv6-cdn-redir/steam-proxy/internal/monitor"
+	"github.com/steam-ipv6-cdn-redir/steam-proxy/internal/proxy"
 )
 
 // APIServer API 服务器

@@ -1,6 +1,6 @@
-# Steam CDN Redirector
+# Steam IPv6 CDN Redirector
 
-**Steam CDN 重定向工具** - 通过重定向 Steam 下载流量到境内 CDN 节点，大幅提升 Steam 游戏下载速度
+**Steam IPv6 CDN 重定向工具** - 通过重定向 Steam 下载流量到境内 IPv6 CDN 节点，大幅提升 Steam 游戏下载速度
 
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Platform](https://img.shields.io/badge/platform-Windows-lightgrey.svg)]()
@@ -67,7 +67,7 @@
 ### 方式一：使用预编译版本（推荐）
 
 1. **下载最新版本**
-   - 从 [Releases](https://github.com/xinhai-ai/steam-cdn-redir/releases) 页面下载最新版本
+   - 从 [Releases](https://github.com/xinhai-ai/steam-ipv6-cdn-redir/releases) 页面下载最新版本
    - 解压到任意目录
 
 2. **安装 SSL 证书**
@@ -77,7 +77,7 @@
    - 完成安装
 
 3. **运行程序**
-   - **右键** `Steam-CDN-Redir.exe` → **以管理员身份运行**
+   - **右键** `Steam-IPv6-CDN-Redir.exe` → **以管理员身份运行**
    - 首次运行会进行系统检查和环境配置
 
 4. **选择 CDN**
@@ -92,8 +92,8 @@
 
 ```bash
 # 1. 克隆仓库
-git clone https://github.com/xinhai-ai/steam-cdn-redir.git
-cd steam-cdn-redir
+git clone https://github.com/xinhai-ai/steam-ipv6-cdn-redir.git
+cd steam-ipv6-cdn-redir
 
 # 2. 安装 Python 依赖
 pip install -r requirements.txt
@@ -169,7 +169,7 @@ openssl req -new -x509 -days 3650 -keyout ca.key -out ca.crt -config ca.cnf
 
 ```
 ┌─────────────────────────────────────────────────────────┐
-│                   Steam CDN Redirector                   │
+│                Steam IPv6 CDN Redirector                 │
 ├─────────────────────────┬───────────────────────────────┤
 │   Qt GUI Frontend       │   Go Proxy Backend            │
 │   (Python + PySide6)    │   (Go + net/http)             │
@@ -251,7 +251,7 @@ openssl req -new -x509 -days 3650 -keyout ca.key -out ca.crt -config ca.cnf
 ### 项目结构
 
 ```
-steam-cdn-redir/
+steam-ipv6-cdn-redir/
 ├── main.py                 # 程序入口
 ├── version.py              # 版本信息
 ├── requirements.txt        # Python 依赖
@@ -311,7 +311,7 @@ python package.py
 # 5. 创建发布包目录
 ```
 
-生成的发布包位于 `dist/Steam-CDN-Redir-vX.Y.Z/`
+生成的发布包位于 `dist/Steam-IPv6-CDN-Redir-vX.Y.Z/`
 
 ### 开发调试
 
@@ -405,6 +405,7 @@ go build -tags=release -ldflags="-s -w" -o steam-proxy.exe ./cmd/steam-proxy
 本项目的实现参考和使用了以下开源项目：
 - **GUI 框架**: [Qt for Python (PySide6)](https://doc.qt.io/qtforpython/)
 - **Go 语言**: [The Go Programming Language](https://golang.org/)
+- **灵感来源**  [FrankeyLing/steam-cdn-redir](https://github.com/FrankeyLing/steam-cdn-redir)
 
 感谢所有为本项目提供建议和帮助的用户！
 
@@ -418,9 +419,9 @@ go build -tags=release -ldflags="-s -w" -o steam-proxy.exe ./cmd/steam-proxy
 
 ## 📮 联系方式
 
-- **问题反馈**: [GitHub Issues](https://github.com/xinhai-ai/steam-cdn-redir/issues)
-- **功能建议**: [GitHub Discussions](https://github.com/xinhai-ai/steam-cdn-redir/discussions)
-- **项目主页**: [https://github.com/xinhai-ai/steam-cdn-redir](https://github.com/xinhai-ai/steam-cdn-redir)
+- **问题反馈**: [GitHub Issues](https://github.com/xinhai-ai/steam-ipv6-cdn-redir/issues)
+- **功能建议**: [GitHub Discussions](https://github.com/xinhai-ai/steam-ipv6-cdn-redir/discussions)
+- **项目主页**: [https://github.com/xinhai-ai/steam-ipv6-cdn-redir](https://github.com/xinhai-ai/steam-ipv6-cdn-redir)
 
 ---
 
