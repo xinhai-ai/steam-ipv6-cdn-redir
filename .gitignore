@@ -42,3 +42,5 @@ cdn_config.json
 .gocache/*
 chunk.bin
 .steam-proxy.log
+
+.claude/*
